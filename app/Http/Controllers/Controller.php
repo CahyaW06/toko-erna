@@ -20,13 +20,16 @@ abstract class Controller
         Request $request,
         array $relations = []
     ): Builder {
+        $table = (new $modelClass)->getTable();
+
         $query = $modelClass::with($relations)
-            ->where('status', '!=', 'Dikembalikan')
-            ->orderBy('updated_at', 'desc');
+            ->select("{$table}.*") // Wajib ditambahkan agar tidak bentrok saat Yajra melakukan LEFT JOIN
+            ->where("{$table}.status", '!=', 'Dikembalikan')
+            ->orderBy("{$table}.updated_at", 'desc');
 
         if ($request->filled('tahun')) {
             $tahun = (int) $request->tahun;
-            $query->whereBetween('created_at', [
+            $query->whereBetween("{$table}.created_at", [
                 "{$tahun}-01-01 00:00:00",
                 "{$tahun}-12-31 23:59:59",
             ]);

@@ -24,9 +24,12 @@ class LogStokController extends Controller
     public function getDatas(Request $request)
     {
         if ($request->ajax()) {
-            $data = LogStok::with('barang')->get()->reverse();
+            $query = $this->getFilteredLogQuery(LogStok::class, $request, [
+                'barang:id,kode_barang,nama',
+            ]);
 
-            return DataTables::of($data)
+
+            return DataTables::of($query)
                 ->addIndexColumn()
                 ->editColumn('created_at', function ($row) {
                     if ($row->created_at) {

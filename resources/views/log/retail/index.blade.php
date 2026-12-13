@@ -95,16 +95,16 @@ $(document).ready(function () {
       }
     },
     columns: [
-      { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
-      { data: 'created_at', name: 'created_at' },
-      { data: 'retail.nama', name: 'retail.nama' },
-      { data: 'retail.alamat', name: 'retail.alamat' },
-      { data: 'barang.kode_barang', name: 'barang.kode_barang' },
-      { data: 'barang.nama', name: 'barang.nama' },
-      { data: 'status', name: 'status' },
-      { data: 'jumlah', name: 'jumlah' },
-      { data: 'nominal', name: 'nominal' },
-      { data: 'aksi', name: 'aksi', orderable: false, searchable: false }
+        { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+        { data: 'created_at', name: 'log_retails.created_at' },
+        { data: 'retail.nama', name: 'retail.nama' },
+        { data: 'retail.alamat', name: 'retail.alamat' },
+        { data: 'barang.kode_barang', name: 'barang.kode_barang' },
+        { data: 'barang.nama', name: 'barang.nama' },
+        { data: 'status', name: 'log_retails.status' },
+        { data: 'jumlah', name: 'log_retails.jumlah' },
+        { data: 'nominal', name: 'log_retails.nominal' },
+        { data: 'aksi', name: 'aksi', orderable: false, searchable: false }
     ],
     layout: {
       topStart: {
