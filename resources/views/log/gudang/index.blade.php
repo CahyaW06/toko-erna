@@ -13,6 +13,16 @@
                 </p>
               </div>
               <div class="col d-flex justify-content-end gap-1 me-3 mb-2 h-50">
+                <select id="filter-tahun" class="form-select" style="width: auto;">
+                    <option value="">Semua Tahun</option>
+                    @php
+                        $tahunSekarang = (int) date('Y');
+                    @endphp
+                    @for ($i = 0; $i < 5; $i++)
+                        @php $tahun = $tahunSekarang - $i; @endphp
+                        <option value="{{ $tahun }}" {{ $i == 0 ? 'selected' : '' }}>{{ $tahun }}</option>
+                    @endfor
+                </select>
                 <a href="{{ route('log.gudang.create') }}" type="button" class="btn btn-success btn-md">Tambah Stok Gudang</a>
               </div>
             </div>
@@ -69,6 +79,9 @@ $(document).ready(function () {
       headers: {
           'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') // Tambahkan CSRF token
       },
+      data: function (d) {
+          d.tahun = $('#filter-tahun').val();
+      }
     },
     columns: [
       { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
@@ -133,6 +146,10 @@ $(document).ready(function () {
 
   // Pastikan pemanggilan adjust dilakukan setelah tabel diinisialisasi
   table.columns.adjust().draw();
+
+  $('#filter-tahun').on('change', function () {
+    table.ajax.reload();
+  });
 });
 </script>
 

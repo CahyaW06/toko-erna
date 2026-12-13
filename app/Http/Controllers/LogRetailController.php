@@ -26,9 +26,12 @@ class LogRetailController extends Controller
     public function getDatas(Request $request)
     {
         if ($request->ajax()) {
-            $data = LogRetail::with('barang', 'retail')->get()->reverse();
+            $query = $this->getFilteredLogQuery(LogRetail::class, $request, [
+                'barang:id,kode_barang,nama',
+                'retail:id,nama,alamat'
+            ]);
 
-            return DataTables::of($data)
+            return DataTables::of($query)
                 ->addIndexColumn()
                 ->editColumn('created_at', function ($row) {
                     if ($row->created_at) {

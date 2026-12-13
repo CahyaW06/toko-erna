@@ -13,6 +13,16 @@
                 </p>
               </div>
               <div class="d-flex flex-column flex-xl-row justify-content-end gap-2 h-50">
+                <select id="filter-tahun" class="form-select" style="width: auto;">
+                    <option value="">Semua Tahun</option>
+                    @php
+                        $tahunSekarang = (int) date('Y');
+                    @endphp
+                    @for ($i = 0; $i < 5; $i++)
+                        @php $tahun = $tahunSekarang - $i; @endphp
+                        <option value="{{ $tahun }}" {{ $i == 0 ? 'selected' : '' }}>{{ $tahun }}</option>
+                    @endfor
+                </select>
                 <button type="button" class="btn btn-warning dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                   Rekap Konsinyasi
                 </button>
@@ -80,6 +90,9 @@ $(document).ready(function () {
       headers: {
           'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') // Tambahkan CSRF token
       },
+      data: function (d) {
+          d.tahun = $('#filter-tahun').val();
+      }
     },
     columns: [
       { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
@@ -146,6 +159,10 @@ $(document).ready(function () {
 
   // Pastikan pemanggilan adjust dilakukan setelah tabel diinisialisasi
   table.columns.adjust().draw();
+
+  $('#filter-tahun').on('change', function () {
+    table.ajax.reload();
+  });
 });
 </script>
 

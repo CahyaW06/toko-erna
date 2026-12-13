@@ -16,7 +16,7 @@
                 <th>QtyOut</th>
                 <th>QtyCRet</th>
                 <th>Harga</th>
-                <th>SubTotal</th>
+                <th>Total Nominal Beli</th>
             </tr>
           </thead>
           <tbody id="prev-item-body" class="fw-normal">
@@ -67,13 +67,13 @@
             index += 1;
 
             prevTableBody.append(
-              `<tr>
+              `<tr class="row-prev">
                 <td>${index}</td>
                 <td>${element.kode_barang}</td>
-                <td>${element.barang}</td>
-                <td>${element.qty_in.toLocaleString("id-ID")}</td>
-                <td>${element.qty_out.toLocaleString("id-ID")}</td>
-                <td>
+                <td class="prev-barang" data-kode-barang="${element.kode_barang}">${element.barang}</td>
+                <td class="prev-qty-in">${element.qty_in.toLocaleString("id-ID")}</td>
+                <td class="prev-qty-out">${element.qty_out.toLocaleString("id-ID")}</td>
+                <td class="prev-qty-retur">
                   ${element.qty_c_ret.toLocaleString("id-ID")}
                   <input name="retur[]" value="${element.qty_c_ret}" class="d-none">
                   <input name="barang_laku[]" value="${element.qty_out}" class="d-none">

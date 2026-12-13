@@ -29,9 +29,9 @@ class LogTokoController extends Controller
 
     public function getDatas(Request $request) {
         if ($request->ajax()) {
-            $data = LogToko::all()->reverse();
+            $query = LogToko::orderBy('updated_at', 'desc');
 
-            return DataTables::of($data)
+            return DataTables::of($query)
                 ->addIndexColumn()
                 ->editColumn('omset', function($row) {
                     return 'Rp' . number_format($row->omset,0,',','.');
@@ -279,7 +279,7 @@ class LogTokoController extends Controller
                         'pivot.jumlah' => $logBarangLaku->where('barang_id', $value->id)->sum('jumlah'),
                         'pivot.omset' => $logBarangLaku->where('barang_id', $value->id)->sum('nominal'),
                         'pivot.konsinyasi' => ($logTokoSebelumnya->barangs->find($value->id)->pivot->konsinyasi ?? 0) + $logKonsi->where('barang_id', $value->id)->sum('jumlah') - $logBarangLaku->where('barang_id', $value->id)->where('keterangan', 'Konsinyasi')->sum('jumlah'),
-                        'pivot.nominal_konsinyasi' => (($logTokoSebelumnya->barangs->find($value->id)->pivot->konsinyasi ?? 0) + $logKonsi->where('barang_id', $value->id)->sum('jumlah') - $logBarangLaku->where('barang_id', $value->id)->where('keterangan', 'Konsinyasi')->sum('jumlah')) * $value->harga,    
+                        'pivot.nominal_konsinyasi' => (($logTokoSebelumnya->barangs->find($value->id)->pivot->konsinyasi ?? 0) + $logKonsi->where('barang_id', $value->id)->sum('jumlah') - $logBarangLaku->where('barang_id', $value->id)->where('keterangan', 'Konsinyasi')->sum('jumlah')) * $value->harga,
                     ]);
                 }
             }
