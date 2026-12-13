@@ -37,13 +37,13 @@
           </div>
 
           <div id="form-container">
-            <div class="d-md-flex gap-2 align-items-center mt-3 border-bottom pb-4 pb-lg-0 row-input">
+            <div class="d-md-flex gap-2 align-items-center mt-3 border-bottom pb-4 pb-lg-0 row-input row-include-confirmation">
               <div class="form-group flex-grow-1">
                 <label for="barang">Barang</label>
                 <div class="d-flex flex-column barang-option">
                   <select class="form-control form-control-sm text-black" name="barang[]">
                     @foreach ($barangs as $barang)
-                    <option value="{{ $barang->id }}">{{ $barang->nama . ' | ' . 'Rp' . number_format($barang->harga,0,',','.') }}</option>
+                    <option value="{{ $barang->id }}" data-kode-barang="{{ $barang->kode_barang }}" data-nama-barang="{{ $barang->nama }}">{{ $barang->nama . ' | ' . 'Rp' . number_format($barang->harga,0,',','.') }}</option>
                     @endforeach
                   </select>
                 </div>
@@ -53,7 +53,7 @@
                 <input type="integer" class="form-control form-control-sm jumlah" name="jumlah[]" placeholder="Jumlah" required>
               </div>
               <div class="form-group">
-                <label for="nominal">Nominal</label>
+                <label for="nominal">Total Nominal Beli</label>
                 <input type="integer" class="form-control form-control-sm nominal" name="nominal[]" placeholder="Nominal" required>
               </div>
               <button type="button" class="btn btn-danger btn-sm remove-row ms-1 d-flex align-items-center"><i class="mdi mdi-delete"></i><span class="ms-1">Hapus</span></button>
@@ -64,7 +64,7 @@
           <span class="">Total: <span class="display-5 text-bg-success px-3 rounded ms-1">Rp<span id="total-nota"></span></span></span>
           <div class="d-flex gap-1 mt-2">
             <button type="button" id="add-row" class="btn btn-warning mt-3">Tambah</button>
-            <button type="submit" class="btn btn-success mt-3">Simpan</button>
+            <button type="button" id="confirmBtn" class="btn btn-success mt-3">Simpan</button>
           </div>
         </div>
       </div>
@@ -137,6 +137,45 @@
               $(this).closest('.row-input').remove(); // Hapus row
           } else {
               alert("Minimal satu row input harus ada.");
+          }
+      });
+
+      // Handle confirm button click to show modal
+      $('#confirmBtn').click(function (e) {
+          e.preventDefault();
+
+          // Get form data
+          const retail = $('#retail').val();
+          const tanggal = $('input[name="tanggal"]').val();
+          const status = $('select[name="status"]').val();
+          const statusText = $('select[name="status"] option:selected').text();
+
+          // Validate form
+          if (!retail || !tanggal) {
+              alert('Harap isi Retail dan Tanggal terlebih dahulu!');
+              return false;
+          }
+
+          // Prepare confirmation from form
+          const success = prepareConfirmationFromForm('#add-item-form', {
+                modalId: 'retailConfirmationModal',
+                itemsTableId: 'confirmationItemsTable',
+                totalId: 'confirmationTotal',
+                inputSelector: '.row-input',
+                prevSelector: '.row-prev',
+                statusSelector: 'select[name="status"]',
+                barangSelector: 'select[name="barang[]"]',
+                jumlahSelector: 'input[name="jumlah[]"]',
+                nominalSelector: 'input[name="nominal[]"]',
+                prevBarang: '.prev-barang',
+                prevIn: '.prev-qty-in',
+                prevOut: '.prev-qty-out',
+                prevRetur: '.prev-qty-retur',
+          });
+
+          if (success) {
+              // Show the modal
+              showTransactionModal('retailConfirmationModal');
           }
       });
 
