@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -98,23 +99,25 @@ class LogRetailController extends Controller
             $waktu = now()->format('H:i');
 
             if ($status == 1) {
-                if ($request['retur'] != []) {
+                if (!empty($request['retur'])) {
                     foreach ($request['retur'] as $key => $value) {
                         array_push($dikembalikan, [
                             'barang_id' => $request->barang_retur[$key],
-                            'jumlah' => $value,
-                            'jumlah_laku' => str_replace(".", "", $request->barang_laku[$key]) ?? 0,
-                            'nominal' => str_replace(".", "", $request->nominal_retur[$key]),
+                            'jumlah' => (int) str_replace(".", "", $value),
+                            'jumlah_laku' => (int) str_replace(".", "", $request->barang_laku[$key] ?? 0),
+                            'nominal' => $this->parseNominal($request->nominal_retur[$key] ?? 0),
                         ]);
                     }
                 }
 
-                foreach ($request['barang'] as $key => $value) {
-                    array_push($diterima, [
-                        'barang_id' => $value,
-                        'jumlah' => str_replace(".", "", $request['jumlah'][$key]),
-                        'nominal' => str_replace(".", "", $request['nominal'][$key]),
-                    ]);
+                if (!empty($request['barang'])) {
+                    foreach ($request['barang'] as $key => $value) {
+                        array_push($diterima, [
+                            'barang_id' => $value,
+                            'jumlah' => (int) str_replace(".", "", $request['jumlah'][$key]),
+                            'nominal' => $this->parseNominal($request['nominal'][$key] ?? 0),
+                        ]);
+                    }
                 }
             } else {
                 $barangs = $retail->barangs()->wherePivot('jumlah', '>', 0)->get();
@@ -128,7 +131,7 @@ class LogRetailController extends Controller
                 }
             }
 
-            if ($dikembalikan != []) {
+            if (!empty($dikembalikan)) {
                 foreach ($dikembalikan as $key => $value) {
                     $gudang = Barang::find($value['barang_id']);
                     $jumlah = $value['jumlah'];
@@ -150,11 +153,10 @@ class LogRetailController extends Controller
                         $gudang->jumlah = $gudang->jumlah + $jumlah;
                         $gudang->save();
                     }
-
                 }
             }
 
-            if ($diterima != []) {
+            if (!empty($diterima)) {
                 foreach ($diterima as $key => $value) {
                     $gudang = Barang::find($value['barang_id']);
                     $jumlah = $value['jumlah'];
@@ -177,11 +179,40 @@ class LogRetailController extends Controller
                 }
             }
 
-        } catch(Exception $e) {
+        } catch (Exception $e) {
+            Log::error($e);
             return redirect()->route('log.barang.index')->with('error', $e->getMessage());
         }
 
         return redirect()->route('log.barang.index')->with('success', 'Log Berhasil Dicatat!');
+    }
+
+    private function parseNominal($value): int
+    {
+        if ($value === null || $value === '') {
+            return 0;
+        }
+
+        $str = trim((string) $value);
+
+        // Jika mengandung koma desimal (contoh: "7.333.333,33")
+        if (str_contains($str, ',')) {
+            $normalized = str_replace('.', '', $str);
+            $normalized = str_replace(',', '.', $normalized);
+            return (int) round((float) $normalized);
+        }
+
+        // Jika titik dipakai sebagai pemisah ribuan Indonesia (contoh: "200.000" atau "7.333.333")
+        if (preg_match('/^\d{1,3}(\.\d{3})+$/', $str)) {
+            return (int) str_replace('.', '', $str);
+        }
+
+        // Jika angka float mentah dari JS (contoh: "7333333.333333333") atau angka polos ("200000")
+        if (is_numeric($str)) {
+            return (int) round((float) $str);
+        }
+
+        return (int) preg_replace('/[^0-9]/', '', $str);
     }
 
     /**
