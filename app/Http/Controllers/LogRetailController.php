@@ -180,7 +180,6 @@ class LogRetailController extends Controller
             }
 
         } catch (Exception $e) {
-            Log::error($e);
             return redirect()->route('log.barang.index')->with('error', $e->getMessage());
         }
 
