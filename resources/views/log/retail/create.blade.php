@@ -17,3 +17,7 @@
 ])
 
 @endsection
+
+@push("scripts")
+
+@endpush

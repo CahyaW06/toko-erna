@@ -44,14 +44,14 @@
               <tbody id="{{ $itemsTableId ?? 'confirmationItemsTable' }}">
                 <!-- Items will be populated dynamically -->
               </tbody>
-              <tfoot class="table-light">
-                <tr>
-                  <th colspan="2" class="text-end">Total:</th>
-                  <th class="text-end">
-                    <span class="text-success fw-bold">Rp<span id="{{ $totalId ?? 'confirmationTotal' }}">0</span></span>
-                  </th>
-                </tr>
-              </tfoot>
+                <tfoot class="table-light">
+                    <tr>
+                        <th colspan="6" class="text-end">Total:</th>
+                        <th class="text-end">
+                        <span class="text-success fw-bold">Rp<span id="{{ $totalId ?? 'confirmationTotal' }}">0</span></span>
+                        </th>
+                    </tr>
+                </tfoot>
             </table>
           </div>
           <hr>
@@ -154,36 +154,62 @@
     let grandTotal = 0;
     let itemIndex = 1;
 
-    items.forEach(item => {
-      let inText = item.in;
-      let outText = item.out;
+    const formatPerbandingan = (lama, baru) => {
+      const selisih = baru - lama;
+      if (selisih === 0) {
+        return `<strong>${baru}</strong> <span class="text-muted small">(tetap)</span>`;
+      }
+      const tanda = selisih > 0 ? `+${selisih}` : `${selisih}`;
+      const warnaBadge = selisih > 0 ? 'text-success' : 'text-danger';
+      return `<span class="text-muted">${lama}</span> -> <strong>${baru}</strong> <span class="${warnaBadge} font-weight-bold fw-bold">(${tanda})</span>`;
+    };
 
-      // Handle different item structures
-      if (status === 'Diterima') {
-        inText = `${item.jumlah}(${item.jumlah >= item.in ? '+' : ''}${item.jumlah - item.in})`;
-      } else if (status === 'Laku') {
-        outText = `${item.jumlah}(${item.jumlah >= item.out ? '+' : ''}${item.jumlah - item.out})`;
+    const s = (status || '').toString().trim().toLowerCase();
+
+    items.forEach(item => {
+      const hasInput = item.jumlah !== undefined;
+
+      let inText = hasInput ? `${item.in ?? 0}` : `<span class="text-muted">${item.in ?? 0}</span>`;
+      let outText = hasInput ? `${item.out ?? 0}` : `<span class="text-muted">${item.out ?? 0}</span>`;
+      let returText = hasInput ? `${item.retur ?? 0}` : `<span class="text-muted">${item.retur ?? 0}</span>`;
+
+      if (hasInput) {
+        if (s.includes('kembali')) {
+          // Status "Dikembalikan": tampilkan semua angka lama/eksisting apa adanya tanpa perbandingan
+          inText = `${item.in ?? 0}`;
+          outText = `${item.out ?? 0}`;
+          returText = `${item.retur ?? 0}`;
+        } else if (s.includes('terima') || s.includes('masuk') || s === 'in' || s === '1') {
+          inText = formatPerbandingan(item.in ?? 0, item.jumlah);
+        } else if (s.includes('laku') || s.includes('keluar') || s.includes('jual') || s === 'out' || s === '2') {
+          outText = formatPerbandingan(item.out ?? 0, item.jumlah);
+        } else if (s.includes('retur') || s.includes('cret') || s === '3') {
+          returText = formatPerbandingan(item.retur ?? 0, item.jumlah);
+        }
       }
 
       const nominal = parseInt(item.nominal) || parseInt(item.price) || 0;
       grandTotal += nominal;
 
+      const badgeBaru = item.isNew
+        ? ' <span class="badge bg-primary text-white ms-1">Baru</span>'
+        : '';
+
       html += `
         <tr>
-            <td>${itemIndex++}</td>
-            <td>${item.kode}</td>
-            <td>${item.name}</td>
-            <td class="text-end">${inText}</td>
-            <td class="text-end">${outText}</td>
-            <td class="text-end">${item.retur}</td>
-            <td class="text-end">Rp${item.nominal.toLocaleString('id-ID')}</td>
+          <td>${itemIndex++}</td>
+          <td>${item.kode ?? '-'}</td>
+          <td>${item.name ?? '-'}${badgeBaru}</td>
+          <td class="text-end">${inText}</td>
+          <td class="text-end">${outText}</td>
+          <td class="text-end">${returText}</td>
+          <td class="text-end">Rp${nominal.toLocaleString('id-ID')}</td>
         </tr>
       `;
     });
 
     tableBody.innerHTML = html;
 
-    // Update grand total
     const totalElement = document.getElementById(totalId);
     if (totalElement) {
       totalElement.textContent = grandTotal.toLocaleString('id-ID');
@@ -228,7 +254,20 @@
 
     const form = document.querySelector(formSelector);
     const inputRows = form.querySelectorAll(settings.inputSelector);
-    const status = document.querySelector(settings.statusSelector);
+    const statusEl = form.querySelector(settings.statusSelector)
+                  || document.querySelector(settings.statusSelector)
+                  || form.querySelector('input[name="status"]:checked');
+
+    let statusVal = '';
+    if (statusEl) {
+      if (statusEl.tagName === 'SELECT') {
+        const selectedOpt = statusEl.options[statusEl.selectedIndex];
+        // Gabungkan value dan teks option (misal value="1" text="Diterima" -> "1 diterima")
+        statusVal = `${statusEl.value} ${selectedOpt ? selectedOpt.text : ''}`.trim();
+      } else {
+        statusVal = statusEl.value.trim();
+      }
+    }
     inputRows.forEach(row => {
         const barangSelect = row.querySelector(settings.barangSelector);
         const jumlahInput = row.querySelector(settings.jumlahSelector);
@@ -274,22 +313,26 @@
     })
 
     const prevRowsMap = new Map(prevItems.map(item => [item.kode, item]));
+
     const sliceMap = items.map(item => {
-        if (prevRowsMap.has(item.kode)) {
-            return [item.kode, {
-                ...item,
-                in: prevRowsMap.get(item.kode).in,
-                out: prevRowsMap.get(item.kode).out,
-                retur: prevRowsMap.get(item.kode).retur
-            }]
-        }
+    const lama = prevRowsMap.get(item.kode);
+    if (lama) {
+        return [item.kode, {
+        ...item,
+        in: lama.in,
+        out: lama.out,
+        retur: lama.retur,
+        isNew: false
+        }];
+    }
         return [item.kode, {
             ...item,
             in: 0,
             out: 0,
-            retur: 0
-        }]
-    })
+            retur: 0,
+            isNew: true
+        }];
+    });
 
     const itemsMap = new Map([...prevRowsMap, ...sliceMap]);
 
@@ -299,7 +342,7 @@
     }
 
     // Update modal with collected items
-    updateConfirmationItems(itemsMap.values(), settings.itemsTableId, settings.totalId);
+    updateConfirmationItems(itemsMap.values(), statusVal, settings.itemsTableId, settings.totalId);
 
     return true;
   }
